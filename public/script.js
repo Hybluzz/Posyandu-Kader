@@ -8,6 +8,9 @@ let lastExplanationMarkdown = '';
 let sakuItems = [];
 let sakuCategory = 'Semua';
 let quiz = null;
+let quizSettings = { n: 5, shuffle: true, shuffleOpt: true };
+let bank = [];
+const isAdmin = () => !!currentUser && currentUser.role === 'admin';
 const TABS = ['video', 'saku', 'ai-tutor', 'kuis'];
 
 function refreshIcons() { if (window.lucide) window.lucide.createIcons(); }
@@ -76,9 +79,12 @@ async function initPortal() {
         currentUser = me.user;
         renderUserBar(me.stats);
         document.getElementById('greet-name').textContent = currentUser.name.split(' ')[0];
-        if (currentUser.role === 'admin') document.getElementById('btn-manage-video').classList.remove('hidden');
+        if (isAdmin()) {
+            ['btn-manage-video', 'btn-add-saku', 'quiz-admin'].forEach((id) => document.getElementById(id).classList.remove('hidden'));
+            document.getElementById('btn-add-saku').classList.add('inline-flex');
+        }
         await Promise.all([loadVideos(), loadSaku(), loadQuizHistory()]);
-        renderQuizStart();
+        await renderQuizStart();
     } catch (e) {
         if (e.message) showToast(e.message, 'error');
     }
@@ -181,6 +187,9 @@ function renderSaku() {
                 <i data-lucide="chevron-down" class="chev w-5 h-5 text-rose-500 shrink-0 transition-transform"></i>
             </summary>
             <div class="saku-body px-4 sm:px-5 pb-4 sm:pb-5 text-gray-800 text-base">${renderMarkdown(i.body)}</div>
+            ${isAdmin() ? `<div class="px-4 sm:px-5 pb-4 flex gap-2">
+                <button type="button" onclick="openSakuModal(${i.id})" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100">Edit</button>
+                <button type="button" onclick="hapusSaku(${i.id})" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100">Hapus</button></div>` : ''}
         </details>`).join('');
     refreshIcons();
 }
@@ -208,20 +217,41 @@ async function jelaskanMateri(mode = 'normal') {
 }
 
 // ---------- Kuis ----------
-function renderQuizStart() {
-    document.getElementById('quiz-area').innerHTML = `
-        <div class="text-center space-y-3 py-4">
-            <div class="bg-amber-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto text-amber-600"><i data-lucide="list-checks" class="w-8 h-8"></i></div>
-            <h2 class="text-xl font-extrabold text-gray-900">Kuis Kader</h2>
-            <p class="text-gray-600 text-sm sm:text-base">5 soal acak dari materi Posyandu. Santai saja, bisa diulang sampai hafal!</p>
-            <button onclick="startQuiz()" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold px-6 py-3 rounded-xl shadow-md active:scale-95 transition-all">Mulai Kuis</button>
+async function renderQuizStart() {
+    let max = 10;
+    try { max = (await api('/quiz/meta')).max; } catch (e) { /* pakai bawaan */ }
+    const n = Math.min(Math.max(quizSettings.n, 1), Math.max(max, 1));
+    const inp = 'w-full p-3 rounded-xl border border-gray-300 text-base focus:ring-2 focus:ring-rose-500';
+    document.getElementById('quiz-area').innerHTML = max < 1 ? `
+        <div class="text-center py-6 text-gray-600"><p class="font-bold">Belum ada soal di bank soal.</p><p class="text-sm mt-1">Minta admin untuk menambahkan soal dulu ya, Bu.</p></div>` : `
+        <div class="space-y-4 max-w-md mx-auto">
+            <div class="text-center space-y-2">
+                <div class="bg-amber-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto text-amber-600"><i data-lucide="list-checks" class="w-8 h-8"></i></div>
+                <h2 class="text-xl font-extrabold text-gray-900">Kuis Kader</h2>
+                <p class="text-gray-600 text-sm">Atur kuis sesuai keinginan Ibu. Bank soal saat ini berisi ${max} soal.</p>
+            </div>
+            <div><label for="quiz-n" class="block text-sm font-bold text-gray-700 mb-1">Jumlah soal (1 - ${max})</label>
+                <div class="flex gap-2"><input id="quiz-n" type="number" inputmode="numeric" min="1" max="${max}" value="${n}" class="${inp}">
+                <button type="button" onclick="document.getElementById('quiz-n').value = ${max}" class="px-4 rounded-xl border border-gray-300 font-bold text-sm text-gray-700 hover:bg-gray-50 shrink-0">Semua</button></div></div>
+            <label class="flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer"><input id="quiz-shuffle" type="checkbox" ${quizSettings.shuffle ? 'checked' : ''} class="w-5 h-5 accent-rose-600"><span class="text-sm font-semibold text-gray-800">Acak urutan soal</span></label>
+            <label class="flex items-center gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer"><input id="quiz-shuffle-opt" type="checkbox" ${quizSettings.shuffleOpt ? 'checked' : ''} class="w-5 h-5 accent-rose-600"><span class="text-sm font-semibold text-gray-800">Acak pilihan jawaban (A, B, C, D)</span></label>
+            <button onclick="startQuiz()" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-extrabold px-6 py-3 rounded-xl shadow-md active:scale-95 transition-all">Mulai Kuis</button>
         </div>`;
     refreshIcons();
 }
 
 async function startQuiz() {
+    const nEl = document.getElementById('quiz-n');
+    if (nEl) {
+        quizSettings = {
+            n: Math.max(1, parseInt(nEl.value, 10) || 5),
+            shuffle: document.getElementById('quiz-shuffle').checked,
+            shuffleOpt: document.getElementById('quiz-shuffle-opt').checked
+        };
+    }
     try {
-        const { questions } = await api('/quiz');
+        const qs = `n=${quizSettings.n}&shuffle=${quizSettings.shuffle ? 1 : 0}&shuffleOptions=${quizSettings.shuffleOpt ? 1 : 0}`;
+        const { questions } = await api('/quiz?' + qs);
         quiz = { questions, i: 0, answers: [] };
         renderQuizQuestion();
     } catch (e) { showToast(e.message, 'error'); }
@@ -235,12 +265,12 @@ function renderQuizQuestion() {
             <div class="flex items-center justify-between text-xs font-bold text-amber-700"><span>Soal ${quiz.i + 1} dari ${quiz.questions.length}</span>
                 <div class="w-32 h-2 bg-amber-100 rounded-full overflow-hidden"><div class="h-full bg-amber-500" style="width:${(quiz.i / quiz.questions.length) * 100}%"></div></div></div>
             <h3 class="text-lg sm:text-xl font-extrabold text-gray-900 leading-snug">${escapeHtml(q.question)}</h3>
-            <div class="space-y-2.5">${q.options.map((o, idx) => `
-                <button type="button" data-idx="${idx}" class="opt-btn w-full text-left flex items-center gap-3 p-3.5 rounded-xl border-2 border-gray-200 hover:border-rose-400 hover:bg-rose-50 font-semibold text-gray-800 transition-colors">
-                    <span class="w-7 h-7 rounded-full bg-gray-100 inline-flex items-center justify-center text-xs font-extrabold shrink-0">${letters[idx]}</span><span>${escapeHtml(o)}</span>
+            <div class="space-y-2.5">${q.options.map((o, pos) => `
+                <button type="button" data-k="${o.k}" class="opt-btn w-full text-left flex items-center gap-3 p-3.5 rounded-xl border-2 border-gray-200 hover:border-rose-400 hover:bg-rose-50 font-semibold text-gray-800 transition-colors">
+                    <span class="w-7 h-7 rounded-full bg-gray-100 inline-flex items-center justify-center text-xs font-extrabold shrink-0">${letters[pos]}</span><span>${escapeHtml(o.t)}</span>
                 </button>`).join('')}</div>
         </div>`;
-    document.querySelectorAll('.opt-btn').forEach((b) => b.addEventListener('click', () => answerQuiz(Number(b.dataset.idx))));
+    document.querySelectorAll('.opt-btn').forEach((b) => b.addEventListener('click', () => answerQuiz(Number(b.dataset.k))));
 }
 
 async function answerQuiz(choice) {
@@ -265,9 +295,9 @@ function renderQuizResult(r) {
                 <div class="p-3.5 rounded-xl border ${x.correct ? 'border-emerald-200 bg-emerald-50' : 'border-rose-200 bg-rose-50'}">
                     <p class="font-bold text-gray-900 text-sm">${n + 1}. ${escapeHtml(x.question)}</p>
                     <p class="text-sm mt-1">${x.correct ? '✅ Benar' : '❌ Jawaban Ibu: ' + escapeHtml(x.options[x.choice] ?? '-')}${x.correct ? '' : ' — Yang benar: <b>' + escapeHtml(x.options[x.answer]) + '</b>'}</p>
-                    <p class="text-xs text-gray-600 mt-1">${escapeHtml(x.explanation)}</p>
+                    ${x.explanation ? `<p class="text-xs text-gray-600 mt-1">${escapeHtml(x.explanation)}</p>` : ''}
                 </div>`).join('')}</div>
-            <button onclick="startQuiz()" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-extrabold py-3 rounded-xl shadow-md active:scale-95 transition-all">Ulangi Kuis</button>
+            <div class="grid grid-cols-2 gap-2"><button onclick="startQuiz()" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold py-3 rounded-xl shadow-md active:scale-95 transition-all">Ulangi Kuis</button><button onclick="renderQuizStart()" class="border-2 border-rose-200 text-rose-700 hover:bg-rose-50 font-extrabold py-3 rounded-xl active:scale-95 transition-all">Ubah Pengaturan</button></div>
         </div>`;
 }
 
@@ -278,6 +308,115 @@ async function loadQuizHistory() {
             ? results.map((r) => `<li class="py-2 flex justify-between"><span>${escapeHtml(new Date(r.created_at.replace(' ', 'T') + 'Z').toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }))}</span><b>${r.score}/${r.total}</b></li>`).join('')
             : '<li class="py-2 text-gray-400 italic">Belum ada riwayat. Yuk mulai kuis pertama!</li>';
     } catch (e) { /* tidak kritis */ }
+}
+
+// ---------- Admin: Buku Saku ----------
+function openSakuModal(id) {
+    const item = id ? sakuItems.find((s) => s.id === Number(id)) : null;
+    document.getElementById('saku-modal-title').textContent = item ? 'Edit Buku Saku' : 'Tambah Buku Saku';
+    document.getElementById('saku-id').value = item ? item.id : '';
+    document.getElementById('saku-category').value = item ? item.category : '';
+    document.getElementById('saku-title').value = item ? item.title : '';
+    document.getElementById('saku-body').value = item ? item.body : '';
+    document.getElementById('saku-cat-list').innerHTML = [...new Set(sakuItems.map((s) => s.category))].map((c) => `<option value="${escapeHtml(c)}"></option>`).join('');
+    document.getElementById('saku-modal').classList.remove('hidden');
+}
+function closeSakuModal() { document.getElementById('saku-modal').classList.add('hidden'); }
+
+async function simpanSaku(event) {
+    event.preventDefault();
+    const id = document.getElementById('saku-id').value;
+    const body = {
+        category: document.getElementById('saku-category').value,
+        title: document.getElementById('saku-title').value,
+        body: document.getElementById('saku-body').value
+    };
+    try {
+        await api(id ? '/saku/' + id : '/saku', { method: id ? 'PUT' : 'POST', body });
+        closeSakuModal();
+        await loadSaku();
+        showToast(id ? 'Buku Saku diperbarui.' : 'Buku Saku baru ditambahkan!', 'success');
+    } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function hapusSaku(id) {
+    if (!confirm('Hapus Buku Saku ini?')) return;
+    try {
+        await api('/saku/' + id, { method: 'DELETE' });
+        await loadSaku();
+        showToast('Buku Saku dihapus.', 'info');
+    } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---------- Admin: Bank Soal ----------
+async function openBankModal() {
+    document.getElementById('question-modal').classList.remove('hidden');
+    resetQuestionForm();
+    try { await loadBank(); } catch (e) { showToast(e.message, 'error'); }
+}
+function closeBankModal() {
+    document.getElementById('question-modal').classList.add('hidden');
+    if (document.getElementById('quiz-n')) renderQuizStart();
+}
+async function loadBank() {
+    bank = (await api('/admin/questions')).questions;
+    document.getElementById('bank-count').textContent = `(${bank.length} soal)`;
+    document.getElementById('bank-list').innerHTML = bank.map((q, n) => `
+        <li class="border border-gray-200 rounded-xl p-3 text-sm">
+            <p class="font-bold text-gray-900">${n + 1}. ${escapeHtml(q.question)}</p>
+            <ul class="mt-1 text-gray-700">${q.options.map((o, i) => `<li class="${i === q.answer ? 'font-bold text-emerald-700' : ''}">${'ABCDE'[i]}. ${escapeHtml(o)}${i === q.answer ? ' ✓' : ''}</li>`).join('')}</ul>
+            <div class="flex gap-2 mt-2">
+                <button type="button" onclick="editQuestion(${q.id})" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100">Edit</button>
+                <button type="button" onclick="hapusQuestion(${q.id})" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100">Hapus</button>
+            </div>
+        </li>`).join('') || '<li class="text-center text-gray-500 py-4">Belum ada soal.</li>';
+}
+function resetQuestionForm() {
+    document.getElementById('form-question').reset();
+    document.getElementById('q-id').value = '';
+    document.getElementById('question-form-title').textContent = 'Tambah Soal Baru';
+}
+function editQuestion(id) {
+    const q = bank.find((x) => x.id === Number(id));
+    if (!q) return;
+    resetQuestionForm();
+    document.getElementById('q-id').value = q.id;
+    document.getElementById('q-text').value = q.question;
+    for (let i = 0; i < 4; i++) document.getElementById('q-opt-' + i).value = q.options[i] || '';
+    document.querySelector(`input[name="q-correct"][value="${q.answer}"]`).checked = true;
+    document.getElementById('q-explain').value = q.explanation || '';
+    document.getElementById('question-form-title').textContent = 'Edit Soal';
+    document.getElementById('form-question').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+async function simpanQuestion(event) {
+    event.preventDefault();
+    const correct = document.querySelector('input[name="q-correct"]:checked');
+    if (!correct) { showToast('Pilih bulatan di samping jawaban yang benar.', 'error'); return; }
+    // Hanya pilihan yang terisi yang disimpan; nomor jawaban benar disesuaikan.
+    const options = []; let answer = -1;
+    for (let i = 0; i < 4; i++) {
+        const t = document.getElementById('q-opt-' + i).value.trim();
+        if (!t) continue;
+        if (String(i) === correct.value) answer = options.length;
+        options.push(t);
+    }
+    if (answer < 0) { showToast('Jawaban yang benar tidak boleh kosong.', 'error'); return; }
+    const id = document.getElementById('q-id').value;
+    const body = { question: document.getElementById('q-text').value, options, answer, explanation: document.getElementById('q-explain').value };
+    try {
+        await api(id ? '/admin/questions/' + id : '/admin/questions', { method: id ? 'PUT' : 'POST', body });
+        resetQuestionForm();
+        await loadBank();
+        showToast(id ? 'Soal diperbarui.' : 'Soal baru ditambahkan!', 'success');
+    } catch (e) { showToast(e.message, 'error'); }
+}
+async function hapusQuestion(id) {
+    if (!confirm('Hapus soal ini dari bank soal?')) return;
+    try {
+        await api('/admin/questions/' + id, { method: 'DELETE' });
+        await loadBank();
+        showToast('Soal dihapus.', 'info');
+    } catch (e) { showToast(e.message, 'error'); }
 }
 
 // ---------- Boot ----------

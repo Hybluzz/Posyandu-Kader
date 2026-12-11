@@ -373,9 +373,34 @@ route('POST', '/api/videos/:id/watched', { auth: true }, (c) => {
 route('GET', '/api/saku', { auth: true }, (c) =>
   send(c.res, 200, { items: db.prepare('SELECT id, category, title, body FROM saku ORDER BY category, id').all() }));
 
+const shuffle = (a) => {
+  for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+};
+const MAX_QUIZ = 100;
+const countQuestions = () => db.prepare('SELECT COUNT(*) c FROM quiz_questions').get().c;
+
+route('GET', '/api/quiz/meta', { auth: true }, (c) => {
+  const total = countQuestions();
+  send(c.res, 200, { total, max: Math.min(total, MAX_QUIZ) });
+});
+
+// ?n=jumlah soal &shuffle=0|1 (acak urutan soal) &shuffleOptions=0|1 (acak pilihan jawaban)
 route('GET', '/api/quiz', { auth: true }, (c) => {
-  const rows = db.prepare('SELECT id, question, options FROM quiz_questions ORDER BY RANDOM() LIMIT 5').all();
-  send(c.res, 200, { questions: rows.map((r) => ({ id: r.id, question: r.question, options: JSON.parse(r.options) })) });
+  const total = countQuestions();
+  if (!total) return fail(c.res, 404, 'Belum ada soal. Minta admin menambahkan soal dulu.');
+  const n = Math.min(Math.max(parseInt(c.query.get('n'), 10) || 5, 1), Math.min(total, MAX_QUIZ));
+  let rows = db.prepare('SELECT id, question, options FROM quiz_questions ORDER BY id').all();
+  if (c.query.get('shuffle') !== '0') shuffle(rows);
+  rows = rows.slice(0, n);
+  const mixOptions = c.query.get('shuffleOptions') === '1';
+  send(c.res, 200, {
+    total,
+    questions: rows.map((r) => {
+      const options = JSON.parse(r.options).map((t, k) => ({ k, t })); // k = nomor pilihan asli
+      return { id: r.id, question: r.question, options: mixOptions ? shuffle(options) : options };
+    }),
+  });
 });
 
 route('POST', '/api/quiz/submit', { auth: true }, (c) => {
@@ -386,7 +411,7 @@ route('POST', '/api/quiz/submit', { auth: true }, (c) => {
   for (const a of answers) {
     const q = get.get(Number(a.id));
     if (!q) continue;
-    const options = JSON.parse(q.options), correct = Number(a.choice) === q.answer;
+    const options = JSON.parse(q.options), correct = Number.isInteger(Number(a.choice)) && Number(a.choice) === q.answer;
     if (correct) score++;
     review.push({ id: q.id, question: q.question, options, choice: Number(a.choice), answer: q.answer, correct, explanation: q.explanation });
   }
@@ -410,6 +435,64 @@ route('POST', '/api/tutor', { auth: true }, async (c) => {
     catch (e) { console.warn('[tutor] Gemini gagal, memakai mode bawaan:', e.message); }
   }
   send(c.res, 200, { markdown: generateOfflineHelper(text, style, mode, file ? file.name : '', ctx), source: 'offline' });
+});
+
+
+// ---------- Admin: Buku Saku ----------
+function parseSaku(b) {
+  const category = str(b.category, 40), title = str(b.title, 120), body = str(b.body, 5000);
+  if (category.length < 2) return { error: 'Kategori minimal 2 huruf.' };
+  if (title.length < 3) return { error: 'Judul minimal 3 huruf.' };
+  if (!body) return { error: 'Isi Buku Saku tidak boleh kosong.' };
+  return { category, title, body };
+}
+route('POST', '/api/saku', { auth: true, admin: true }, (c) => {
+  const d = parseSaku(c.body);
+  if (d.error) return fail(c.res, 400, d.error);
+  const r = db.prepare('INSERT INTO saku (category, title, body) VALUES (?,?,?)').run(d.category, d.title, d.body);
+  send(c.res, 201, { id: Number(r.lastInsertRowid) });
+});
+route('PUT', '/api/saku/:id', { auth: true, admin: true }, (c) => {
+  const d = parseSaku(c.body);
+  if (d.error) return fail(c.res, 400, d.error);
+  const r = db.prepare('UPDATE saku SET category = ?, title = ?, body = ? WHERE id = ?').run(d.category, d.title, d.body, Number(c.params.id));
+  if (!r.changes) return fail(c.res, 404, 'Buku Saku tidak ditemukan.');
+  send(c.res, 200, { ok: true });
+});
+route('DELETE', '/api/saku/:id', { auth: true, admin: true }, (c) => {
+  db.prepare('DELETE FROM saku WHERE id = ?').run(Number(c.params.id));
+  send(c.res, 200, { ok: true });
+});
+
+// ---------- Admin: Bank Soal ----------
+function parseQuestion(b) {
+  const question = str(b.question, 300), explanation = str(b.explanation, 500), answer = Number(b.answer);
+  const options = Array.isArray(b.options) ? b.options.map((o) => str(o, 150)).filter(Boolean) : [];
+  if (question.length < 5) return { error: 'Pertanyaan minimal 5 huruf.' };
+  if (options.length < 2 || options.length > 5) return { error: 'Isi 2 sampai 5 pilihan jawaban.' };
+  if (!Number.isInteger(answer) || answer < 0 || answer >= options.length) return { error: 'Pilih jawaban yang benar.' };
+  return { question, options, answer, explanation };
+}
+route('GET', '/api/admin/questions', { auth: true, admin: true }, (c) => {
+  const rows = db.prepare('SELECT id, question, options, answer, explanation FROM quiz_questions ORDER BY id').all();
+  send(c.res, 200, { questions: rows.map((r) => ({ ...r, options: JSON.parse(r.options) })) });
+});
+route('POST', '/api/admin/questions', { auth: true, admin: true }, (c) => {
+  const d = parseQuestion(c.body);
+  if (d.error) return fail(c.res, 400, d.error);
+  const r = db.prepare('INSERT INTO quiz_questions (question, options, answer, explanation) VALUES (?,?,?,?)').run(d.question, JSON.stringify(d.options), d.answer, d.explanation);
+  send(c.res, 201, { id: Number(r.lastInsertRowid) });
+});
+route('PUT', '/api/admin/questions/:id', { auth: true, admin: true }, (c) => {
+  const d = parseQuestion(c.body);
+  if (d.error) return fail(c.res, 400, d.error);
+  const r = db.prepare('UPDATE quiz_questions SET question = ?, options = ?, answer = ?, explanation = ? WHERE id = ?').run(d.question, JSON.stringify(d.options), d.answer, d.explanation, Number(c.params.id));
+  if (!r.changes) return fail(c.res, 404, 'Soal tidak ditemukan.');
+  send(c.res, 200, { ok: true });
+});
+route('DELETE', '/api/admin/questions/:id', { auth: true, admin: true }, (c) => {
+  db.prepare('DELETE FROM quiz_questions WHERE id = ?').run(Number(c.params.id));
+  send(c.res, 200, { ok: true });
 });
 
 // ---------- Static files ----------
@@ -447,7 +530,7 @@ const server = http.createServer(async (req, res) => {
       const body = req.method === 'GET' || req.method === 'DELETE' ? {} : await readBody(req);
       const ip = req.socket.remoteAddress || 'unknown';
       if (!attempts.has(ip)) attempts.set(ip, []);
-      return await r.handler({ req, res, user, body, params: m.groups || {}, ip });
+      return await r.handler({ req, res, user, body, params: m.groups || {}, query: url.searchParams, ip });
     }
     fail(res, 404, 'Endpoint tidak ditemukan.');
   } catch (e) {
