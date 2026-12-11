@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masuk - Portal Belajar Kader Posyandu Mawar 3 Made</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-rose-50 to-amber-50" data-page="login">
+    <main class="w-full max-w-md">
+        <div class="text-center mb-5">
+            <div class="inline-flex bg-rose-600 text-white w-14 h-14 rounded-2xl items-center justify-center text-2xl shadow-md" aria-hidden="true">&#10084;</div>
+            <h1 class="mt-3 text-2xl font-extrabold text-gray-900">Posyandu Mawar 3 Made</h1>
+            <p class="text-gray-600 text-sm">Portal Belajar Kader</p>
+        </div>
+        <form id="login-form" class="bg-white rounded-3xl shadow-sm border border-rose-100 p-5 sm:p-7 space-y-4" novalidate>
+            <h2 class="text-lg font-extrabold text-gray-900">Masuk ke Portal</h2>
+            <div id="form-error" role="alert" class="hidden bg-rose-50 text-rose-700 border border-rose-200 rounded-xl p-3 text-sm font-semibold"></div>
+            
+            <div><label for="email" class="block text-sm font-bold text-gray-700 mb-1">Email</label><input id="email" name="email" type="email" autocomplete="email" required class="w-full p-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-rose-500"></div>
+            <div><label for="password" class="block text-sm font-bold text-gray-700 mb-1">Kata Sandi</label><input id="password" name="password" type="password" autocomplete="current-password" required minlength="6" class="w-full p-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-rose-500"></div>
+            
+            <button id="submit-btn" type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-extrabold py-3.5 rounded-xl shadow-md transition-all active:scale-95">Masuk</button>
+            <p class="text-center text-sm text-gray-600">Belum punya akun? <a class="font-bold text-rose-600 hover:underline" href="register.html">Daftar di sini</a></p>
+        </form>
+    </main>
+    <script src="script.js"></script>
+</body>
+</html>

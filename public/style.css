@@ -1,0 +1,75 @@
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: #fdf8f6; /* Nuansa hangat, ramah mata */
+    color: #1f2937;
+}
+h1, h2, h3, .font-heading {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+}
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+}
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 8px;
+}
+::-webkit-scrollbar-thumb {
+    background: #fda4af;
+    border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #f43f5e;
+}
+/* Styling Markdown Output dari AI */
+.prose-kader p {
+    margin-bottom: 0.85rem;
+    line-height: 1.7;
+    font-size: 1.05rem;
+}
+.prose-kader ul, .prose-kader ol {
+    padding-left: 1.5rem;
+    margin-bottom: 1rem;
+}
+.prose-kader ul {
+    list-style-type: disc;
+}
+.prose-kader ol {
+    list-style-type: decimal;
+}
+.prose-kader li {
+    margin-bottom: 0.4rem;
+    font-size: 1.05rem;
+}
+.prose-kader h3, .prose-kader h4 {
+    font-weight: 800;
+    color: #111827;
+    margin-top: 1rem;
+    margin-bottom: 0.5rem;
+}
+.prose-kader strong {
+    color: #be123c;
+    background-color: #ffe4e6;
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.25rem;
+}
+
+/* ---- Portal tambahan ---- */
+.prose-kader blockquote { border-left: 4px solid #fda4af; padding: 0.25rem 0.9rem; margin: 0.5rem 0 1rem; background: #fff1f2; border-radius: 0 0.5rem 0.5rem 0; }
+.prose-kader code { background: #f3f4f6; padding: 0.05rem 0.3rem; border-radius: 0.25rem; }
+.saku-body p { margin-bottom: 0.6rem; line-height: 1.65; }
+.saku-body ul, .saku-body ol { padding-left: 1.4rem; margin-bottom: 0.7rem; }
+.saku-body ul { list-style: disc; } .saku-body ol { list-style: decimal; }
+.saku-body strong { color: #be123c; }
+.saku-body blockquote { border-left: 4px solid #fcd34d; background: #fffbeb; padding: 0.3rem 0.8rem; border-radius: 0 0.5rem 0.5rem 0; }
+details > summary { list-style: none; cursor: pointer; }
+details > summary::-webkit-details-marker { display: none; }
+details[open] .chev { transform: rotate(180deg); }
+.opt-btn:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+
+@media print {
+    header, nav, footer, #toast-container, button, .no-print { display: none !important; }
+    body { background: #fff; }
+    #section-saku { display: block !important; }
+    details { display: block; } details > * { display: block; }
+}

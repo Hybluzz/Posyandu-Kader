@@ -1,0 +1,10 @@
+{
+  "name": "posyandu-mawar-3-portal",
+  "version": "1.0.0",
+  "description": "Portal Belajar Kader - Posyandu Mawar 3 Made",
+  "main": "server.js",
+  "private": true,
+  "engines": { "node": ">=22.13.0" },
+  "scripts": { "start": "node --disable-warning=ExperimentalWarning server.js" },
+  "license": "UNLICENSED"
+}
