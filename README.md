@@ -22,13 +22,6 @@ Variabel lingkungan (opsional):
 | `COOKIE_SECURE` | Isi `1` bila situs dilayani lewat HTTPS |
 | `DB_FILE` | Lokasi file database SQLite |
 
-## Akun demo (ganti kata sandinya sebelum dipakai sungguhan)
-
-| Peran | Email | Kata sandi |
-|---|---|---|
-| Admin | `admin@posyandu.id` | `Kader123!` |
-| Kader | `kader@posyandu.id` | `Kader123!` |
-
 Kader baru mendaftar sendiri di `/register.html`. Hanya **admin** yang dapat menambah/menghapus video.
 
 ## Struktur
