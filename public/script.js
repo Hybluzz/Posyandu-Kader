@@ -43,6 +43,11 @@ function initAuthPage() {
     const form = document.getElementById(PAGE + '-form');
     const errBox = document.getElementById('form-error');
     const btn = document.getElementById('submit-btn');
+    document.querySelectorAll('[data-toggle-pw]').forEach((b) => b.addEventListener('click', () => {
+        const i = document.getElementById(b.dataset.togglePw);
+        i.type = i.type === 'password' ? 'text' : 'password';
+        b.textContent = i.type === 'password' ? 'Lihat' : 'Sembunyikan';
+    }));
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
         errBox.classList.add('hidden');
@@ -93,20 +98,26 @@ async function initPortal() {
 
 function renderUserBar(stats) {
     document.getElementById('user-name').textContent = currentUser.name;
+    document.getElementById('user-avatar').textContent = (currentUser.name.trim()[0] || 'K').toUpperCase();
     if (!stats) return;
     const best = stats.bestQuiz == null ? '-' : stats.bestQuiz + '%';
+    const pct = stats.total ? Math.round((stats.watched * 100) / stats.total) : 0;
+    document.getElementById('stat-watched').textContent = `${stats.watched}/${stats.total}`;
+    document.getElementById('stat-quiz').textContent = best;
+    document.getElementById('hero-bar').style.width = pct + '%';
+    document.getElementById('hero-pct').textContent = pct + '%';
     document.getElementById('user-progress').textContent = `Video ${stats.watched}/${stats.total} • Skor kuis terbaik ${best}`;
 }
 
 function switchTab(tabName) {
-    const active = ['bg-white', 'text-rose-700', 'shadow-sm'];
-    const inactive = ['text-white', 'hover:bg-white/10'];
-    TABS.forEach((t) => {
-        document.getElementById('section-' + t).classList.toggle('hidden', t !== tabName);
-        const b = document.getElementById('tab-' + t);
-        b.classList.remove(...active, ...inactive);
-        b.classList.add(...(t === tabName ? active : inactive));
+    TABS.forEach((t) => document.getElementById('section-' + t).classList.toggle('hidden', t !== tabName));
+    document.querySelectorAll('.tab-btn').forEach((b) => {
+        const on = b.dataset.tab === tabName;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-current', on ? 'page' : 'false');
     });
+    const sec = document.getElementById('section-' + tabName);
+    sec.classList.remove('tab-enter'); void sec.offsetWidth; sec.classList.add('tab-enter');
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -164,8 +175,12 @@ async function resetDefaultVideos() {
 // ---------- Buku Saku ----------
 async function loadSaku() {
     sakuItems = (await api('/saku')).items;
+    document.getElementById('stat-saku').textContent = sakuItems.length;
     renderSaku();
 }
+
+const SAKU_STYLES = { 'Gizi': ['apple', 'ib-green'], 'Alur Posyandu': ['route', 'ib-blue'], 'Pertumbuhan': ['trending-up', 'ib-amber'], 'Ibu Hamil': ['baby', 'ib-violet'], 'Aplikasi': ['smartphone', 'ib-blue'] };
+const sakuStyle = (cat) => SAKU_STYLES[cat] || ['book-open', ''];
 
 function renderSaku() {
     const q = (document.getElementById('saku-search').value || '').toLowerCase().trim();
@@ -177,10 +192,11 @@ function renderSaku() {
         (!q || (i.title + ' ' + i.body + ' ' + i.category).toLowerCase().includes(q)));
     const box = document.getElementById('saku-list');
     if (!list.length) { box.innerHTML = '<div class="bg-white rounded-2xl p-6 text-center text-gray-500 border border-gray-200">Tidak ada yang cocok. Coba kata kunci lain ya, Bu.</div>'; return; }
-    box.innerHTML = list.map((i) => `
-        <details class="bg-white rounded-2xl border border-rose-100 shadow-sm" ${q ? 'open' : ''}>
-            <summary class="flex items-center justify-between gap-3 p-4 sm:p-5">
-                <div class="min-w-0">
+    box.innerHTML = list.map((i, idx) => `
+        <details style="--i:${idx}" class="card-lift reveal bg-white rounded-2xl border border-rose-100 shadow-sm" ${q ? 'open' : ''}>
+            <summary class="flex items-center gap-3 p-4 sm:p-5">
+                <span class="icon-bubble ${sakuStyle(i.category)[1]}"><i data-lucide="${sakuStyle(i.category)[0]}" class="w-5 h-5"></i></span>
+                <div class="min-w-0 flex-1">
                     <span class="text-[11px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-md">${escapeHtml(i.category)}</span>
                     <h3 class="font-extrabold text-gray-900 mt-1 leading-snug">${escapeHtml(i.title)}</h3>
                 </div>
@@ -467,7 +483,7 @@ function renderVideoGrid() {
         return;
     }
 
-    grid.innerHTML = videos.map((v) => {
+    grid.innerHTML = videos.map((v, idx) => {
         const ytId = extractYouTubeId(v.url);
         const thumbHtml = ytId
             ? `<img src="https://img.youtube.com/vi/${ytId}/hqdefault.jpg" alt="${escapeHtml(v.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">`
@@ -477,7 +493,7 @@ function renderVideoGrid() {
                </div>`;
 
         return `
-            <article onclick="openPlayerModal(${v.id})" class="group cursor-pointer bg-white rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm hover:shadow-md border border-rose-100 transition-all flex flex-col">
+            <article style="--i:${idx}" onclick="openPlayerModal(${v.id})" class="card-lift reveal group cursor-pointer bg-white rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm hover:shadow-md border border-rose-100 transition-all flex flex-col">
                 <div class="relative aspect-video bg-gray-900 overflow-hidden">
                     ${thumbHtml}
                     <div class="absolute inset-0 bg-black/25 group-hover:bg-black/35 transition-colors flex items-center justify-center">
@@ -488,6 +504,7 @@ function renderVideoGrid() {
                     <span class="absolute top-3 left-3 bg-rose-600 text-white text-xs font-extrabold px-3 py-1 rounded-full shadow">
                         ${escapeHtml(v.badge)}
                     </span>
+                    ${v.watched ? '<span class="absolute top-3 right-3 bg-emerald-500 text-white text-[11px] font-extrabold px-2.5 py-1 rounded-full shadow">✓ Selesai</span>' : ''}
                     ${v.duration ? `<span class="absolute bottom-3 right-3 bg-black/75 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">${escapeHtml(v.duration)}</span>` : ''}
                 </div>
                 <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">

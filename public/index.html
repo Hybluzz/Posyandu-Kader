@@ -16,59 +16,71 @@
     <!-- Stylesheet kustom -->
     <link rel="stylesheet" href="style.css">
 </head>
-<body class="min-h-screen flex flex-col" data-page="portal">
+<body class="app-bg min-h-screen flex flex-col" data-page="portal">
 
     <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-    <header class="bg-gradient-to-r from-rose-600 to-pink-600 text-white shadow-md sticky top-0 z-40">
-        <div class="max-w-5xl mx-auto px-3 sm:px-6 py-3 flex flex-col gap-3">
-            <div class="flex items-center justify-between gap-3">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="bg-white p-2 rounded-xl text-rose-600 shadow-sm shrink-0"><i data-lucide="heart-handshake" class="w-6 h-6"></i></div>
-                    <div class="min-w-0">
-                        <h1 class="text-base sm:text-2xl font-extrabold tracking-tight leading-tight truncate">Posyandu Mawar 3 Made</h1>
-                        <p class="text-rose-100 text-xs sm:text-sm font-medium">Portal Belajar & Asisten Kader</p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <div class="text-right hidden sm:block leading-tight">
-                        <p id="user-name" class="text-sm font-bold"></p>
-                        <p id="user-progress" class="text-[11px] text-rose-100"></p>
-                    </div>
-                    <button onclick="logout()" title="Keluar" class="flex items-center gap-1.5 bg-white/20 hover:bg-white/30 px-3 py-2 rounded-xl text-xs font-bold transition-colors"><i data-lucide="log-out" class="w-4 h-4"></i><span>Keluar</span></button>
+    <header class="app-header relative sticky top-0 z-40 text-white">
+        <div class="relative max-w-5xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="logo-bubble shrink-0"><i data-lucide="heart-handshake" class="w-6 h-6"></i></div>
+                <div class="min-w-0">
+                    <h1 class="text-base sm:text-xl font-extrabold tracking-tight leading-tight truncate">Posyandu Mawar 3 Made</h1>
+                    <p class="text-rose-100 text-[11px] sm:text-xs font-semibold">Portal Belajar Kader</p>
                 </div>
             </div>
-            <nav class="grid grid-cols-2 sm:grid-cols-4 bg-rose-800/40 p-1 rounded-xl gap-1">
-                <button onclick="switchTab('video')" id="tab-video" class="flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-lg font-bold text-xs sm:text-sm transition-all bg-white text-rose-700 shadow-sm"><i data-lucide="play-circle" class="w-4 h-4 sm:w-5 sm:h-5 shrink-0"></i><span>Video</span></button>
-                <button onclick="switchTab('saku')" id="tab-saku" class="flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-lg font-bold text-xs sm:text-sm transition-all text-white hover:bg-white/10"><i data-lucide="book-marked" class="w-4 h-4 sm:w-5 sm:h-5 shrink-0"></i><span>Buku Saku</span></button>
-                <button onclick="switchTab('ai-tutor')" id="tab-ai-tutor" class="flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-lg font-bold text-xs sm:text-sm transition-all text-white hover:bg-white/10"><i data-lucide="brain-circuit" class="w-4 h-4 sm:w-5 sm:h-5 shrink-0"></i><span>Asisten Hafalan</span></button>
-                <button onclick="switchTab('kuis')" id="tab-kuis" class="flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-lg font-bold text-xs sm:text-sm transition-all text-white hover:bg-white/10"><i data-lucide="list-checks" class="w-4 h-4 sm:w-5 sm:h-5 shrink-0"></i><span>Kuis</span></button>
+            <nav class="hidden sm:flex items-center gap-1 bg-black/15 p-1 rounded-full" aria-label="Menu utama">
+                <button type="button" id="tab-video" data-tab="video" onclick="switchTab('video')" class="tab-btn active"><i data-lucide="play-circle" class="w-5 h-5 shrink-0"></i><span>Video</span></button>
+                <button type="button" id="tab-saku" data-tab="saku" onclick="switchTab('saku')" class="tab-btn"><i data-lucide="book-marked" class="w-5 h-5 shrink-0"></i><span>Buku Saku</span></button>
+                <button type="button" id="tab-ai-tutor" data-tab="ai-tutor" onclick="switchTab('ai-tutor')" class="tab-btn"><i data-lucide="brain-circuit" class="w-5 h-5 shrink-0"></i><span>Hafalan</span></button>
+                <button type="button" id="tab-kuis" data-tab="kuis" onclick="switchTab('kuis')" class="tab-btn"><i data-lucide="list-checks" class="w-5 h-5 shrink-0"></i><span>Kuis</span></button>
             </nav>
+            <div class="flex items-center gap-2 shrink-0">
+                <div class="text-right hidden xl:block leading-tight">
+                    <p id="user-name" class="text-sm font-bold max-w-[9rem] truncate"></p>
+                    <p id="user-progress" class="text-[11px] text-rose-100"></p>
+                </div>
+                <span id="user-avatar" class="avatar" aria-hidden="true">K</span>
+                <button type="button" onclick="logout()" title="Keluar" aria-label="Keluar" class="icon-btn"><i data-lucide="log-out" class="w-4 h-4"></i></button>
+            </div>
         </div>
     </header>
 
-    <main class="flex-grow max-w-5xl mx-auto w-full px-3 sm:px-6 py-4 sm:py-8 overflow-x-hidden">
+    <main class="flex-grow max-w-5xl mx-auto w-full px-3 sm:px-6 py-4 sm:py-8 overflow-x-hidden main-pad">
         <section id="section-video" class="space-y-4 sm:space-y-6">
-            <!-- Banner Sambutan & Tombol Mode Admin/Upload -->
-            <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-sm border border-rose-100 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                <div class="space-y-1.5">
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">
-                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Belajar Pelan-Pelan Pasti Bisa
-                    </span>
-                    <h2 class="text-xl sm:text-2xl font-extrabold text-gray-900">Halo, <span id="greet-name">Ibu Kader</span>! 👋</h2>
-                    <p class="text-gray-600 text-sm sm:text-base leading-relaxed">
-                        Pilih materi video di bawah ini untuk belajar alur Posyandu, membaca KMS, hingga aplikasi kesehatan. Bisa diputar ulang berkali-kali sampai paham ya, Bu!
-                    </p>
+            <!-- Hero -->
+            <div class="hero relative overflow-hidden rounded-3xl text-white p-5 sm:p-8">
+                <span class="hero-blob hero-blob-1"></span><span class="hero-blob hero-blob-2"></span><span class="hero-blob hero-blob-3"></span>
+                <div class="relative flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+                    <div class="space-y-2.5 max-w-xl">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/20 backdrop-blur"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Belajar Pelan-Pelan Pasti Bisa</span>
+                        <h2 class="text-2xl sm:text-4xl font-extrabold leading-tight">Halo, <span id="greet-name">Ibu Kader</span>! <span class="wave inline-block">👋</span></h2>
+                        <p class="text-rose-50 text-sm sm:text-base leading-relaxed">Pilih materi video untuk belajar alur Posyandu, membaca KMS, hingga aplikasi kesehatan. Boleh diputar ulang sampai paham.</p>
+                        <button id="btn-manage-video" onclick="toggleUploadModal()" class="hidden flex items-center gap-2 bg-white text-rose-700 font-bold px-4 py-2.5 rounded-xl text-sm shadow-md active:scale-95 transition-all"><i data-lucide="upload-cloud" class="w-4 h-4"></i><span>Upload / Kelola Video</span></button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 sm:gap-3 md:w-80 shrink-0">
+                        <div class="stat-tile"><i data-lucide="play-circle" class="w-5 h-5 mx-auto mb-1 opacity-90"></i><p id="stat-watched" class="text-lg sm:text-xl font-extrabold leading-none">-</p><p class="text-[10px] sm:text-xs font-semibold text-rose-50 mt-1">Video selesai</p></div>
+                        <div class="stat-tile"><i data-lucide="trophy" class="w-5 h-5 mx-auto mb-1 opacity-90"></i><p id="stat-quiz" class="text-lg sm:text-xl font-extrabold leading-none">-</p><p class="text-[10px] sm:text-xs font-semibold text-rose-50 mt-1">Skor terbaik</p></div>
+                        <div class="stat-tile"><i data-lucide="book-marked" class="w-5 h-5 mx-auto mb-1 opacity-90"></i><p id="stat-saku" class="text-lg sm:text-xl font-extrabold leading-none">-</p><p class="text-[10px] sm:text-xs font-semibold text-rose-50 mt-1">Buku Saku</p></div>
+                    </div>
                 </div>
-                <button id="btn-manage-video" onclick="toggleUploadModal()" class="hidden w-full md:w-auto flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-3.5 rounded-xl sm:rounded-2xl shadow-sm transition-transform active:scale-95 shrink-0 text-sm sm:text-base">
-                    <i data-lucide="upload-cloud" class="w-5 h-5"></i>
-                    <span>Upload / Kelola Video</span>
-                </button>
+                <div class="relative mt-5">
+                    <div class="flex justify-between text-xs font-bold text-rose-50 mb-1.5"><span>Progres belajar</span><span id="hero-pct">0%</span></div>
+                    <div class="h-2.5 rounded-full bg-black/20 overflow-hidden"><div id="hero-bar" class="h-full rounded-full bg-gradient-to-r from-amber-200 to-white transition-all duration-700" style="width:0%"></div></div>
+                </div>
             </div>
+
+            <div class="grid grid-cols-3 gap-2 sm:gap-4">
+                <button type="button" onclick="switchTab('saku')" class="quick-tile card-lift reveal" style="--i:1"><span class="icon-bubble ib-amber"><i data-lucide="book-marked" class="w-5 h-5"></i></span><span class="text-left min-w-0"><span class="block font-extrabold text-gray-900 text-sm sm:text-base leading-tight">Buku Saku</span><span class="hidden sm:block text-xs text-gray-500 mt-0.5">Ringkasan cepat</span></span></button>
+                <button type="button" onclick="switchTab('ai-tutor')" class="quick-tile card-lift reveal" style="--i:2"><span class="icon-bubble ib-violet"><i data-lucide="brain-circuit" class="w-5 h-5"></i></span><span class="text-left min-w-0"><span class="block font-extrabold text-gray-900 text-sm sm:text-base leading-tight">Asisten Hafalan</span><span class="hidden sm:block text-xs text-gray-500 mt-0.5">Jelaskan materi</span></span></button>
+                <button type="button" onclick="switchTab('kuis')" class="quick-tile card-lift reveal" style="--i:3"><span class="icon-bubble ib-green"><i data-lucide="list-checks" class="w-5 h-5"></i></span><span class="text-left min-w-0"><span class="block font-extrabold text-gray-900 text-sm sm:text-base leading-tight">Kuis</span><span class="hidden sm:block text-xs text-gray-500 mt-0.5">Uji hafalan</span></span></button>
+            </div>
+
+            <h3 class="section-title">Modul Pelatihan</h3>
 
             <!-- Grid Kartu Modul Pelatihan -->
             <div id="video-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-                <!-- Kartu akan dirender oleh JavaScript -->
+                <div class="skeleton h-64"></div><div class="skeleton h-64 hidden md:block"></div>
             </div>
         </section>
 
@@ -375,9 +387,18 @@
         </div>
     </div>
 
-    <footer class="bg-white border-t border-rose-100 py-4 text-center text-xs text-gray-500 mt-8">
-        Portal Belajar Kader &bull; Posyandu Mawar 3 Made
+    <footer class="mt-8 pb-28 sm:pb-8 text-center text-xs text-gray-500 px-4">
+        <div class="mx-auto mb-3 h-1 w-24 rounded-full bg-gradient-to-r from-rose-500 via-pink-500 to-amber-400"></div>
+        <p class="font-bold text-gray-700">Portal Belajar Kader</p>
+        <p>Posyandu Mawar 3 Made &bull; Belajar bersama, tumbuh sehat bersama 💗</p>
     </footer>
+
+    <nav class="bottom-nav sm:hidden" aria-label="Menu utama">
+        <button type="button" id="btab-video" data-tab="video" onclick="switchTab('video')" class="tab-btn active"><i data-lucide="play-circle" class="w-5 h-5 shrink-0"></i><span>Video</span></button>
+                <button type="button" id="btab-saku" data-tab="saku" onclick="switchTab('saku')" class="tab-btn"><i data-lucide="book-marked" class="w-5 h-5 shrink-0"></i><span>Buku Saku</span></button>
+                <button type="button" id="btab-ai-tutor" data-tab="ai-tutor" onclick="switchTab('ai-tutor')" class="tab-btn"><i data-lucide="brain-circuit" class="w-5 h-5 shrink-0"></i><span>Hafalan</span></button>
+                <button type="button" id="btab-kuis" data-tab="kuis" onclick="switchTab('kuis')" class="tab-btn"><i data-lucide="list-checks" class="w-5 h-5 shrink-0"></i><span>Kuis</span></button>
+    </nav>
 
     <script src="script.js"></script>
 </body>
