@@ -8,15 +8,25 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const os = require('node:os');
 const { DatabaseSync } = require('node:sqlite');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUB = path.join(__dirname, 'public');
-const DATA = path.join(__dirname, 'data');
+let DATA = path.join(__dirname, 'data');
 const COOKIE = 'kader_token';
 const TOKEN_TTL = 7 * 24 * 3600; // seconds
 const MAX_BODY = 25 * 1024 * 1024;
-fs.mkdirSync(DATA, { recursive: true });
+// Hosting serverless (mis. Vercel) hanya mengizinkan tulis ke folder sementara.
+// Data di sana HILANG saat instance berganti: cukup untuk demo, bukan untuk data nyata.
+try {
+  fs.mkdirSync(DATA, { recursive: true });
+  fs.accessSync(DATA, fs.constants.W_OK);
+} catch {
+  DATA = path.join(os.tmpdir(), 'posyandu-data');
+  fs.mkdirSync(DATA, { recursive: true });
+  console.warn('[data] Folder ./data tidak bisa ditulis, memakai', DATA, '(data tidak permanen)');
+}
 
 // ---------- Secret ----------
 let SECRET = process.env.JWT_SECRET;
@@ -542,4 +552,6 @@ const server = http.createServer(async (req, res) => {
 if (require.main === module) {
   server.listen(PORT, () => console.log(`Portal Belajar Kader berjalan di http://localhost:${PORT}`));
 }
-module.exports = server;
+// Untuk hosting serverless: ekspor handler (req, res).
+module.exports = (req, res) => server.emit('request', req, res);
+module.exports.server = server;
